@@ -38,6 +38,10 @@ test('answers can use commas, percentages, fractions and a real minus sign', () 
   for (const text of ['', 'abc', '1/0', '1.2.3', '1e5', '3 apples']) assert.ok(Number.isNaN(T.parseAnswer(text)), text);
 });
 
+test('the bar over X and x does not depend on the font', () => {
+  assert.match(T.toHtml('X̄ and x̄'), /class="bar">X<.*class="bar low">x</);
+});
+
 test('markup is escaped before it becomes HTML', () => {
   assert.equal(T.toHtml('a < b & x_{1}^{2}'), 'a &lt; b &amp; x<sub>1</sub><sup>2</sup>');
   assert.match(T.toHtml('[[*n*|Σx_{i}]]'), /class="frac"><span><i>n<\/i><\/span>.*Σx<sub>i<\/sub>/);

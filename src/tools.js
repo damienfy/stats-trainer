@@ -57,6 +57,13 @@
   function toHtml(text) {
     return text
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      // Many fonts lose the combining bar of X̄, so CSS draws it instead.
+      .replace(/([Xx])\u0304/g, (_, x) =>
+        `<span class="bar${x === 'x' ? ' low' : ''}">${x}<span class="bar-name"> bar</span></span>`)
+      // Some serif fonts draw χ like a plain x.
+      .replace(/χ/g, '<span class="chi">χ</span>')
+      // Keep a number on the same line as its equals sign.
+      .replace(/([=≥≤≠]) (?=[−\d(])/g, '$1\u00a0')
       .replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>')
       .replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>')
       .replace(/\*([^*]+)\*/g, '<i>$1</i>')
