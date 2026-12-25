@@ -15,6 +15,7 @@
   let scores = Scores.parse(store.read('scores'), topicIds);
   let lang = store.read('lang') === 'fr' ? 'fr' : 'en';
   let round = null; // { topic, types, results }
+  let address = ''; // hash of the current question
   let type, exercise, outcome, hinted; // outcome: null, 'hit', 'miss' or 'shown'
 
   function show(screen, topic) {
@@ -68,7 +69,8 @@
     outcome = null;
     hinted = false;
     // Keeps the same exercise after a reload, and makes it possible to bookmark it.
-    setAddress(`#${type.id}/${seed}`, push);
+    address = `#${type.id}-${seed}`;
+    setAddress(address, push);
     show('play', type.topic);
     renderQuestion();
     // On phones, focusing the field would open the keyboard over the question.
@@ -186,17 +188,25 @@
   $('again').addEventListener('click', () => startRound(round.topic));
 
   // ---- navigation ----
+  let resetArmed = false;
+  function armReset(on) {
+    resetArmed = on;
+    $('reset').textContent = on ? 'Click again to clear every score for good' : 'Clear my scores';
+  }
   $('home').addEventListener('click', (event) => {
     const button = event.target.closest('[data-topic]');
     if (button) startRound(button.dataset.topic);
   });
   for (const id of ['home-link', 'leave', 'to-topics']) $(id).addEventListener('click', () => goHome());
   $('reset').addEventListener('click', () => {
-    if (!confirm('Clear the scores of every topic? This cannot be undone.')) return;
+    // Second click confirms: embedded pages cannot open a browser dialog.
+    if (!resetArmed) { armReset(true); return; }
+    armReset(false);
     scores = {};
     store.write('scores', '{}');
     renderHome();
   });
+  $('reset').addEventListener('blur', () => armReset(false));
   document.querySelectorAll('input[name=lang]').forEach((input) => {
     input.checked = input.value === lang;
     input.addEventListener('change', () => {
@@ -242,15 +252,19 @@
 
   // ---- start ----
   function start() {
-    const [id, seed] = location.hash.slice(1).split('/');
+    const [, id, seed] = location.hash.match(/^#(.+)-(\d{1,9})$/) || [];
     const linked = list.find((e) => e.id === id);
-    if (!linked || !/^\d{1,9}$/.test(seed)) { goHome(false); return; }
+    if (!linked) { goHome(false); return; }
     // A linked question opens a round of its topic, starting with that question.
     const planned = Round.plan(list, scores, linked.topic);
     const types = [linked, ...planned.filter((e) => e !== linked), ...planned].slice(0, Round.LENGTH);
     round = { topic: linked.topic, types, results: [] };
     ask(Number(seed));
   }
-  window.addEventListener('popstate', start); // also fires when the hash is edited
+  // Also fires when the hash is edited. Nothing to do if that question is on screen.
+  window.addEventListener('popstate', () => {
+    if (!$('play').hidden && location.hash === address) return;
+    start();
+  });
   start();
 })();

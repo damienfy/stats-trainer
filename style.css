@@ -12,8 +12,9 @@
   --topic: #ffcf40;
   color-scheme: light dark;
 }
+/* Follows the system, unless the host page sets data-theme. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --ground: #16152b;
     --card: #232142;
     --text: #f3f2fb;
@@ -23,6 +24,17 @@
     --on-strong: #1d1b3a;
   }
 }
+:root[data-theme=dark] {
+  --ground: #16152b;
+  --card: #232142;
+  --text: #f3f2fb;
+  --soft: #b5b2d3;
+  --edge: #4a4774;
+  --strong: #f3f2fb;
+  --on-strong: #1d1b3a;
+  color-scheme: dark;
+}
+:root[data-theme=light] { color-scheme: light; }
 [data-topic=estimators] { --topic: #ff9ec4; }
 [data-topic=likelihood] { --topic: #ffcf40; }
 [data-topic=mean] { --topic: #7cc4ff; }
