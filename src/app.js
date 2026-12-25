@@ -194,7 +194,7 @@
     $('reset').textContent = on ? 'Click again to clear every score for good' : 'Clear my scores';
   }
   $('home').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-topic]');
+    const button = event.target.closest('button[data-topic]');
     if (button) startRound(button.dataset.topic);
   });
   for (const id of ['home-link', 'leave', 'to-topics']) $(id).addEventListener('click', () => goHome());
