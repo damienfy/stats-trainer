@@ -13,7 +13,7 @@ Past papers run out, and you end up remembering the answers. This page never run
 
 | Answer | Understand | Retry |
 |:---:|:---:|:---:|
-| <img src="docs/question.png" width="250" alt="A question about a p-value, with an answer field and a hint button"> | <img src="docs/solution.png" width="250" alt="The solution: a normal curve with both tails shaded, then three numbered steps"> | <img src="docs/summary.png" width="250" alt="Round summary: 4 out of 5, with a button to retry the missed question"> |
+| <img src="docs/question.png" width="220" alt="A question about a p-value, with an answer field and a hint button"> | <img src="docs/solution.png" width="220" alt="The solution: a normal curve with both tails shaded, then three numbered steps"> | <img src="docs/summary.png" width="220" alt="Round summary: 4 out of 5, with a button to retry the missed question"> |
 | Type `0.25`, `0,25`, `25%` or `1/4`. Ask for a hint if you are stuck. | See the curve and each step, in English or in French. | Redo only what you missed, with new numbers. |
 
 Your score stays in your browser. Mixed rounds bring back the topics you miss most.
