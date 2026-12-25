@@ -1,0 +1,9 @@
+{
+  "name": "stats-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Random statistics exercises with step-by-step solutions",
+  "scripts": {
+    "test": "node --test"
+  }
+}
