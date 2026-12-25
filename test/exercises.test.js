@@ -115,7 +115,7 @@ for (const type of list) {
   test(`${type.topic} / ${type.id}: text is complete`, () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
       const e = type.build(T.createRng(seed));
-      const texts = [e.question, ...(e.given || []), ...(e.choices || []),
+      const texts = [e.question, ...(e.data || []), ...(e.given || []), ...(e.choices || []),
         ...(e.table ? [e.table.head, ...e.table.rows].flat() : []), ...e.steps.flatMap((s) => [s.en, s.fr])];
       assert.ok(e.steps.length >= 1);
       for (const text of texts) {
@@ -168,6 +168,14 @@ for (const [id, wrong] of Object.entries(mistakes)) {
     }
   });
 }
+
+test('the hint, which is the first step, never gives a numeric answer away', () => {
+  for (const type of list) for (let seed = 1; seed <= SEEDS; seed++) {
+    const e = type.build(T.createRng(seed));
+    if (e.choices || e.steps.length < 2) continue;
+    assert.ok(!e.steps[0].en.endsWith(` = ${T.fmt(e.answer)}.`), `${type.id} seed ${seed}`);
+  }
+});
 
 test('the MSE of a shrunken mean match a simulation', () => {
   const rng = T.createRng(7);

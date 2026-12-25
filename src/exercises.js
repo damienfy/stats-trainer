@@ -1,5 +1,6 @@
 // Exercise generators. Each build(rng) returns:
-//   question, choices?, given?, table?  what the student sees
+//   question, choices?, given?, table?, data?  what the student sees
+//   precision?                          decimals to give
 //   answer, tolerance                   a number, or the index of the right choice
 //   steps [{en, fr}], figure?           the worked solution
 //   params                              raw inputs, so tests can recompute the answer
@@ -25,7 +26,6 @@
   const tol = (x) => Math.max(0.0006, 0.01 * Math.abs(x));
   // Probabilities read from a z table rounded to two decimals.
   const PROB_TOL = 0.003;
-  const DECIMALS = 'Give at least 3 decimals.';
 
   const CONTEXTS = [
     { what: 'the time to serve a customer', unit: 'minutes', mean: [8, 30], sds: [2, 3, 4, 5] },
@@ -118,7 +118,8 @@
     const k = rng.pick([2, 3, 4, 5]);
     const answer = (1 - a) / k;
     return {
-      question: `X̄ and Y are two statistics with E(X̄) = μ and E(Y) = ${k}μ. For which value of *c* is T = ${fmt(a)}X̄ + *c*Y an unbiased estimator of μ? ${DECIMALS}`,
+      question: `X̄ and Y are two statistics with E(X̄) = μ and E(Y) = ${k}μ. For which value of *c* is T = ${fmt(a)}X̄ + *c*Y an unbiased estimator of μ?`,
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: [
         { en: 'Unbiased means E(T) = μ for every value of μ.', fr: 'Sans biais veut dire E(T) = μ pour toute valeur de μ.' },
@@ -142,7 +143,8 @@
     } while ([variance, v / n].some((x) => tooClose(x, variance + bias * bias)));
     const answer = variance + bias * bias;
     return {
-      question: `X_{1}, …, X_{${n}} are independent with mean μ = ${mu} and variance σ^{2} = ${v}. You estimate μ with T = [[ΣX_{i}|${n + k}]]: the sum is divided by ${n + k} instead of ${n}. What is the MSE of T? ${DECIMALS}`,
+      question: `X_{1}, …, X_{${n}} are independent with mean μ = ${mu} and variance σ^{2} = ${v}. You estimate μ with T = [[ΣX_{i}|${n + k}]]: the sum is divided by ${n + k} instead of ${n}. What is the MSE of T?`,
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: [
         { en: `Bias: E(T) = [[${n}μ|${n + k}]], so bias = [[${n}|${n + k}]] × ${mu} − ${mu} = ${fmt(bias)}.`, fr: `Biais : E(T) = [[${n}μ|${n + k}]], donc biais = [[${n}|${n + k}]] × ${mu} − ${mu} = ${fmt(bias)}.` },
@@ -192,7 +194,9 @@
     const total = S.sum(xs);
     const answer = n / total;
     return {
-      question: `Waiting times follow the density f(x) = λe^{−λx} for x > 0. You observe ${xs.map((x) => fmt(x)).join('; ')}. What is the maximum likelihood estimate of λ? ${DECIMALS}`,
+      question: `Waiting times follow the density f(x) = λe^{−λx} for x > 0. You observe these values. What is the maximum likelihood estimate of λ?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: [
         { en: 'Likelihood: L(λ) = λ^{n} e^{−λΣx}. Log-likelihood: ℓ(λ) = *n* ln λ − λΣx_{i}.', fr: 'Vraisemblance : L(λ) = λ^{n} e^{−λΣx}. Log-vraisemblance : ℓ(λ) = *n* ln λ − λΣx_{i}.' },
@@ -213,7 +217,8 @@
     const m = S.mean(xs);
     const answer = ml ? Math.max(...xs) : 2 * m;
     return {
-      question: `X is uniform on [0, θ]. You observe ${xs.map((x) => fmt(x)).join('; ')}. What is the ${method} estimate of θ?`,
+      question: `X is uniform on [0, θ]. You observe these values. What is the ${method} estimate of θ?`,
+      data: xs.map((x) => fmt(x)),
       answer, tolerance: ml ? 0 : tol(answer),
       steps: ml ? [
         { en: 'The density is [[1|θ]] on [0, θ], so L(θ) = [[1|θ^{n}]] if every observation is at most θ, and 0 otherwise.', fr: 'La densité vaut [[1|θ]] sur [0, θ], donc L(θ) = [[1|θ^{n}]] si toutes les observations sont au plus égales à θ, et 0 sinon.' },
@@ -235,7 +240,9 @@
     const total = S.sum(xs);
     const answer = n / total;
     return {
-      question: `X counts the trials needed to get a first success: P(X = x) = *p*(1 − *p*)^{x−1} for x = 1, 2, 3, … You observe ${xs.join('; ')}. What is the maximum likelihood estimate of *p*? ${DECIMALS}`,
+      question: `X counts the trials needed to get a first success: P(X = x) = *p*(1 − *p*)^{x−1} for x = 1, 2, 3, … You observe these values. What is the maximum likelihood estimate of *p*?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: [
         { en: 'Log-likelihood: ℓ(*p*) = *n* ln *p* + (Σx_{i} − *n*) ln(1 − *p*).', fr: 'Log-vraisemblance : ℓ(*p*) = *n* ln *p* + (Σx_{i} − *n*) ln(1 − *p*).' },
@@ -254,7 +261,9 @@
     const m = S.mean(xs);
     const answer = Math.exp(-m);
     return {
-      question: `The number of calls per hour follows a Poisson distribution with parameter λ. Over ${n} hours you observe ${xs.join('; ')}. What is the maximum likelihood estimate of the probability of an hour with no call? ${DECIMALS}`,
+      question: `The number of calls per hour follows a Poisson distribution with parameter λ. You count the calls during ${n} hours. What is the maximum likelihood estimate of the probability of an hour with no call?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: [
         { en: 'For a Poisson model, ℓ(λ) = Σx_{i} ln λ − *n*λ + constant. Its maximum is at λ̂ = x̄.', fr: 'Pour une loi de Poisson, ℓ(λ) = Σx_{i} ln λ − *n*λ + constante. Le maximum est en λ̂ = x̄.' },
@@ -276,7 +285,9 @@
     const ml = method === 'maximum likelihood';
     const answer = ml ? -5 / logs : m / (1 - m);
     return {
-      question: `X has density f(x) = θx^{θ−1} for 0 < x < 1, with θ > 0. You observe ${xs.map((x) => fmt(x)).join('; ')}. What is the ${method} estimate of θ? ${DECIMALS}`,
+      question: `X has density f(x) = θx^{θ−1} for 0 < x < 1, with θ > 0. You observe these values. What is the ${method} estimate of θ?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 3,
       answer, tolerance: tol(answer),
       steps: ml ? [
         { en: 'Log-likelihood: ℓ(θ) = *n* ln θ + (θ − 1)Σ ln x_{i}.', fr: 'Log-vraisemblance : ℓ(θ) = *n* ln θ + (θ − 1)Σ ln x_{i}.' },
@@ -309,7 +320,8 @@
     const answer = ml ? byMl : byMoments;
     const co = (x) => (x === 1 ? '' : x);
     return {
-      question: `X takes the values 0, 1 and 2 with the probabilities below, where θ is unknown. The last row shows how often each value appeared in ${n} observations. What is the ${method} estimate of θ? ${DECIMALS}`,
+      question: `X takes the values 0, 1 and 2 with the probabilities below, where θ is unknown. The last row shows how often each value appeared in ${n} observations. What is the ${method} estimate of θ?`,
+      precision: 3,
       table: { head: ['x', '0', '1', '2'], rows: [['P(X = x)', `1 − ${k}θ`, `${co(a)}θ`, `${co(b)}θ`], ['Count', ...counts.map(String)]] },
       answer, tolerance: tol(answer),
       steps: ml ? [
@@ -346,7 +358,8 @@
     const above = side === 'above';
     const answer = above ? 1 - S.normCdf(z) : S.normCdf(z);
     return {
-      question: `${cap(c.what)} is normally distributed with mean ${mu} and standard deviation ${sigma} ${c.unit}. You take a random sample of ${n}. What is the probability that the sample mean is ${side} ${fmt(limit)} ${c.unit}? ${DECIMALS}`,
+      question: `${cap(c.what)} is normally distributed with mean ${mu} and standard deviation ${sigma} ${c.unit}. You take a random sample of ${n}. What is the probability that the sample mean is ${side} ${fmt(limit)} ${c.unit}?`,
+      precision: 3,
       answer, tolerance: PROB_TOL,
       steps: [
         { en: `The mean of normal observations is normal: X̄ ~ N(μ, [[σ^{2}|n]]).`, fr: `La moyenne d’observations normales est normale : X̄ ~ N(μ, [[σ^{2}|n]]).` },
@@ -368,7 +381,8 @@
     const [z1, z2] = [(lo - mu) / se, (hi - mu) / se];
     const answer = S.normCdf(z2) - S.normCdf(z1);
     return {
-      question: `${cap(c.what)} has mean ${mu} and standard deviation ${sigma} ${c.unit}, and its distribution is clearly skewed. For a random sample of ${n}, what is the approximate probability that the sample mean is between ${fmt(lo)} and ${fmt(hi)}? ${DECIMALS}`,
+      question: `${cap(c.what)} has mean ${mu} and standard deviation ${sigma} ${c.unit}, and its distribution is clearly skewed. For a random sample of ${n}, what is the approximate probability that the sample mean is between ${fmt(lo)} and ${fmt(hi)}?`,
+      precision: 3,
       answer, tolerance: 0.005,
       steps: [
         { en: `The population is not normal, but *n* = ${n} is large: by the central limit theorem X̄ is approximately N(μ, [[σ^{2}|n]]).`, fr: `La population n’est pas normale, mais *n* = ${n} est grand : par le théorème central limite, X̄ suit à peu près N(μ, [[σ^{2}|n]]).` },
@@ -389,7 +403,8 @@
     const answer = mu + signed * se;
     const tail = round(1 - p, 3);
     return {
-      question: `${cap(c.what)} is normally distributed with mean ${mu} and standard deviation ${sigma} ${c.unit}. For samples of ${n}, which value does the sample mean ${above ? 'exceed' : 'stay below'} with probability ${tail}? Give at least 2 decimals.`,
+      question: `${cap(c.what)} is normally distributed with mean ${mu} and standard deviation ${sigma} ${c.unit}. For samples of ${n}, which value does the sample mean ${above ? 'exceed' : 'stay below'} with probability ${tail}?`,
+      precision: 2,
       given: [`z_{${p}} = ${z}`],
       answer, tolerance: Math.max(0.006, 0.02 * se),
       steps: [
@@ -428,7 +443,8 @@
     const upper = rng.pick([true, false]);
     const answer = xbar + (upper ? 1 : -1) * L.z * se;
     return {
-      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. A random sample of ${n} has mean ${fmt(xbar)}. What is the ${upper ? 'upper' : 'lower'} bound of the ${L.level}% confidence interval for μ? Give at least 2 decimals.`,
+      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. A random sample of ${n} has mean ${fmt(xbar)}. What is the ${upper ? 'upper' : 'lower'} bound of the ${L.level}% confidence interval for μ?`,
+      precision: 2,
       given: LEVELS.map((l) => `z_{${l.p}} = ${l.z}`),
       answer, tolerance: Math.max(0.006, 0.02 * se),
       steps: [
@@ -451,7 +467,9 @@
     const se = S.sd(xs) / Math.sqrt(n);
     const answer = S.mean(xs) + (upper ? 1 : -1) * t * se;
     return {
-      question: `These observations come from a normal population with unknown variance: ${xs.map((x) => fmt(x)).join('; ')}. What is the ${upper ? 'upper' : 'lower'} bound of the ${L.level}% confidence interval for μ? Give at least 2 decimals.`,
+      question: `These observations come from a normal population with unknown variance. What is the ${upper ? 'upper' : 'lower'} bound of the ${L.level}% confidence interval for μ?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 2,
       given: [`t_{${L.p}; ${n - 1}} = ${t}`, `z_{${L.p}} = ${L.z}`],
       answer, tolerance: Math.max(0.006, 0.02 * se),
       steps: [
@@ -474,7 +492,8 @@
     const se = Math.sqrt((p * (1 - p)) / n);
     const answer = p + (upper ? 1 : -1) * L.z * se;
     return {
-      question: `In a random sample of ${n} residents, ${x} support a new tram line. What is the ${upper ? 'upper' : 'lower'} bound of the approximate ${L.level}% confidence interval for the proportion in favour? ${DECIMALS}`,
+      question: `In a random sample of ${n} residents, ${x} support a new tram line. What is the ${upper ? 'upper' : 'lower'} bound of the approximate ${L.level}% confidence interval for the proportion in favour?`,
+      precision: 3,
       given: LEVELS.map((l) => `z_{${l.p}} = ${l.z}`),
       answer, tolerance: 0.0015,
       steps: [
@@ -513,7 +532,8 @@
     const width = rng.step(3, 12, 0.5);
     const answer = width / Math.sqrt(k);
     return {
-      question: `With ${n} observations and a known σ, the 95% confidence interval for μ is [${fmt(lo)}; ${fmt(lo + width)}]. What would the width of the 95% interval be with ${n * k} observations? Give at least 2 decimals.`,
+      question: `With ${n} observations and a known σ, the 95% confidence interval for μ is [${fmt(lo)}; ${fmt(lo + width)}]. What would the width of the 95% interval be with ${n * k} observations?`,
+      precision: 2,
       answer, tolerance: tol(answer),
       steps: [
         { en: `Current width: ${fmt(lo + width)} − ${fmt(lo)} = ${fmt(width)}.`, fr: `Largeur actuelle : ${fmt(lo + width)} − ${fmt(lo)} = ${fmt(width)}.` },
@@ -536,7 +556,8 @@
     const answer = side === '≠' ? 2 * one : one;
     const a = Math.abs(z);
     return {
-      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. A random sample of ${n} has mean ${fmt(xbar)}. You test H_{0}: μ = ${mu} against H_{1}: μ ${side} ${mu}. What is the p-value? ${DECIMALS}`,
+      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. A random sample of ${n} has mean ${fmt(xbar)}. You test H_{0}: μ = ${mu} against H_{1}: μ ${side} ${mu}. What is the p-value?`,
+      precision: 3,
       answer, tolerance: PROB_TOL,
       steps: [
         seStep(sigma, n),
@@ -564,7 +585,9 @@
     const se = S.sd(xs) / Math.sqrt(n);
     const answer = (S.mean(xs) - mu0) / se;
     return {
-      question: `These observations come from a normal population with unknown variance: ${xs.map((x) => fmt(x)).join('; ')}. You test H_{0}: μ = ${mu0} against H_{1}: μ ≠ ${mu0}. What is the value of the test statistic? ${DECIMALS}`,
+      question: `These observations come from a normal population with unknown variance. You test H_{0}: μ = ${mu0} against H_{1}: μ ≠ ${mu0}. What is the value of the test statistic?`,
+      data: xs.map((x) => fmt(x)),
+      precision: 3,
       answer, tolerance: Math.max(0.005, 0.01 * Math.abs(answer)),
       steps: [
         ...sampleSteps(xs),
@@ -619,7 +642,8 @@
     const up = rng.pick([true, false]);
     const answer = mu + (up ? 1 : -1) * z * se;
     return {
-      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. With a sample of ${n}, you test H_{0}: μ = ${mu} against H_{1}: μ ${up ? '>' : '<'} ${mu} at the ${alpha}% level. ${up ? 'Above' : 'Below'} which sample mean do you reject H_{0}? Give at least 2 decimals.`,
+      question: `${cap(c.what)} is normally distributed with known standard deviation ${sigma} ${c.unit}. With a sample of ${n}, you test H_{0}: μ = ${mu} against H_{1}: μ ${up ? '>' : '<'} ${mu} at the ${alpha}% level. ${up ? 'Above' : 'Below'} which sample mean do you reject H_{0}?`,
+      precision: 2,
       given: [`z_{${p}} = ${z}`, `z_{${round(1 - (1 - p) / 2, 3)}} = ${fmt(S.normInv(1 - (1 - p) / 2), 3)}`],
       answer, tolerance: Math.max(0.006, 0.02 * se),
       steps: [
@@ -647,7 +671,8 @@
     const expected = observed.map(() => base);
     const answer = S.chi2Stat(observed, expected);
     return {
-      question: `${k * base} visitors choose between ${k} entrances. You test H_{0}: all entrances are equally likely. What is the chi-squared statistic? ${DECIMALS}`,
+      question: `${k * base} visitors choose between ${k} entrances. You test H_{0}: all entrances are equally likely. What is the chi-squared statistic?`,
+      precision: 3,
       table: { head: ['Entrance', ...observed.map((_, i) => 'ABCDE'[i])], rows: [['Visitors', ...observed.map(String)]] },
       answer, tolerance: tol(answer),
       steps: [
@@ -672,7 +697,8 @@
     const total = S.sum(table.flat());
     const answer = (row * col) / total;
     return {
-      question: `You test whether age and means of transport are independent. What is the expected count under H_{0} for “${ROWS[i]}” and “${COLS[j]}”? Give at least 2 decimals.`,
+      question: `You test whether age and means of transport are independent. What is the expected count under H_{0} for “${ROWS[i]}” and “${COLS[j]}”?`,
+      precision: 2,
       table: { head: ['', ...COLS], rows: table.map((r, q) => [ROWS[q], ...r.map(String)]) },
       answer, tolerance: tol(answer),
       steps: [
@@ -693,7 +719,8 @@
     const o = table.flat();
     const e = expected.flat();
     return {
-      question: `Two groups answered yes or no to the same question. What is the chi-squared statistic of the test of independence, without continuity correction? ${DECIMALS}`,
+      question: `Two groups answered yes or no to the same question. What is the chi-squared statistic of the test of independence, without continuity correction?`,
+      precision: 3,
       table: { head: ['', 'Yes', 'No'], rows: table.map((r, i) => [`Group ${i + 1}`, ...r.map(String)]) },
       // Expected counts rounded to two decimals move the result a little.
       answer, tolerance: Math.max(0.01, 0.015 * answer),

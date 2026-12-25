@@ -4,7 +4,8 @@ A web page that generates statistics exercises with random numbers and shows a w
 
 - 27 exercise types in 6 topics: bias, variance and MSE; maximum likelihood and method of moments; distribution of the sample mean; confidence intervals; tests on a mean; chi-squared tests.
 - Interface and questions in English, solutions in English or French.
-- A score per topic, kept in your browser only. Weak topics come up more often.
+- Rounds of five questions, by topic or mixed, with a hint for most questions and a retry of what you missed.
+- A score per topic, kept in your browser only. Mixed rounds favour your weak topics.
 - A small calculator for the normal, t and chi-squared distributions.
 - No server, no dependencies, no tracking.
 

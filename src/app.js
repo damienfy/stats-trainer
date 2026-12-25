@@ -1,9 +1,10 @@
-// Page behaviour: shows an exercise, checks the answer, keeps the score.
+// Page behaviour: home, round of questions, summary.
 (function () {
   const { TOPICS, list } = Exercises;
   const { createRng, fmt, parseAnswer, isCorrect, toHtml } = Tools;
   const $ = (id) => document.getElementById(id);
   const topicIds = TOPICS.map((t) => t.id);
+  const finePointer = matchMedia('(pointer: fine)');
 
   // Storage can be blocked (private browsing): the page then works without memory.
   const store = {
@@ -13,85 +14,128 @@
 
   let scores = Scores.parse(store.read('scores'), topicIds);
   let lang = store.read('lang') === 'fr' ? 'fr' : 'en';
-  let filter = topicIds.includes(store.read('topic')) ? store.read('topic') : 'all';
-  let type, exercise, outcome; // outcome: null, 'hit', 'miss' or 'shown'
+  let round = null; // { topic, types, results }
+  let type, exercise, outcome, hinted; // outcome: null, 'hit', 'miss' or 'shown'
 
-  // ---- topics ----
-  function renderTopics() {
-    const row = (id, name, note) => {
-      const s = Scores.get(scores, id);
-      const dots = s.recent.map((r) => `<span class="dot${r ? ' hit' : ''}"></span>`).join('');
-      const count = s.total ? `<span class="count">${s.right} of ${s.total} right</span>` : '';
-      return `<li><button type="button" data-topic="${id}"${id === filter ? ' aria-current="true"' : ''}>${name}` +
-        (note ? `<span class="note">${note}</span>` : '') +
-        (s.total ? `<span class="dots">${dots}${count}</span>` : '') + '</button></li>';
-    };
-    $('topics').innerHTML = row('all', 'All topics', 'Weak topics come up more often') +
-      TOPICS.map((t) => row(t.id, t.name, t.unconfirmed ? 'Check that it is on your syllabus' : '')).join('');
+  function show(screen, topic) {
+    for (const id of ['home', 'play', 'summary']) $(id).hidden = id !== screen;
+    document.body.dataset.topic = topic || '';
+    scrollTo(0, 0);
+  }
+  // Browsers refuse this when it happens too often; the page still works.
+  function setAddress(hash, push) {
+    const url = location.pathname + location.search + hash;
+    try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch { /* not updated */ }
+  }
+
+  // ---- home ----
+  function meter(id) {
+    const { recent, right, total } = Scores.get(scores, id);
+    const cells = Array.from({ length: Scores.RECENT }, (_, i) =>
+      `<i class="${recent[i] === undefined ? '' : recent[i] ? 'hit' : 'miss'}"></i>`).join('');
+    return `<span class="meter" aria-hidden="true">${cells}</span>` +
+      `<span class="count">${total ? `${right} of ${total} right` : 'Not started'}</span>`;
+  }
+
+  function renderHome() {
     const weak = Scores.weakest(scores, topicIds);
-    $('advice').textContent = weak
-      ? `Work on this next: ${TOPICS.find((t) => t.id === weak).name.replace(/^./, (c) => c.toLowerCase())}.` : '';
+    const notes = (t) => [t.id === weak && 'Needs work', t.unconfirmed && 'Check your syllabus']
+      .filter(Boolean).map((n) => `<span class="tag">${n}</span>`).join('');
+    $('topics').innerHTML = TOPICS.map((t) =>
+      `<li><button type="button" class="tile" data-topic="${t.id}">${Art.draw(t.id)}` +
+      `<span class="tile-text"><span class="name">${t.name}</span>${notes(t)}${meter(t.id)}</span></button></li>`).join('');
+    $('mixed-note').textContent = weak
+      ? 'All topics, with more of the ones you miss' : 'A bit of every topic';
     $('reset').hidden = !Object.keys(scores).length;
   }
+  function goHome(push = true) {
+    round = null;
+    renderHome();
+    show('home');
+    if (push) setAddress('', true);
+  }
 
-  // ---- exercise ----
-  function load(nextType, seed) {
-    type = nextType;
+  // ---- round ----
+  function startRound(topic, types = Round.plan(list, scores, topic), seed) {
+    const entering = !round;
+    round = { topic, types, results: [] };
+    ask(seed, entering);
+  }
+
+  function ask(seed = Math.floor(Math.random() * 1e6), push = false) {
+    type = round.types[round.results.length];
     exercise = type.build(createRng(seed));
     outcome = null;
+    hinted = false;
     // Keeps the same exercise after a reload, and makes it possible to bookmark it.
-    // Browsers refuse this when it happens too often; the exercise still works.
-    try { history.replaceState(null, '', `#${type.id}/${seed}`); } catch { /* address not updated */ }
-    renderExercise();
+    setAddress(`#${type.id}/${seed}`, push);
+    show('play', type.topic);
+    renderQuestion();
+    // On phones, focusing the field would open the keyboard over the question.
+    (finePointer.matches ? $('answer').querySelector('input') : $('title')).focus({ preventScroll: true });
   }
 
-  function next() {
-    const topic = filter === 'all' ? Scores.drawTopic(scores, topicIds, Math.random()) : filter;
-    const options = list.filter((e) => e.topic === topic && e !== type);
-    load(options[Math.floor(Math.random() * options.length)], Math.floor(Math.random() * 1e6));
+  function renderProgress() {
+    const { types, results } = round;
+    $('progress').innerHTML = types.map((_, i) =>
+      `<i class="${results[i] ? results[i].outcome === 'hit' ? 'hit' : 'miss' : i === results.length && !outcome ? 'now' : ''}"></i>`).join('');
+    $('progress').setAttribute('aria-label', `Question ${Math.min(results.length + (outcome ? 0 : 1), types.length)} of ${types.length}`);
   }
 
-  function renderExercise() {
+  function renderQuestion() {
     $('title').innerHTML = toHtml(type.title);
     $('question').innerHTML = toHtml(exercise.question);
+    $('data').innerHTML = (exercise.data || []).map((x) => `<li>${toHtml(x)}</li>`).join('');
     $('given').innerHTML = (exercise.given || []).map((g) => `<span>${toHtml(g)}</span>`).join('');
     const t = exercise.table;
     $('table').innerHTML = !t ? '' :
       `<table><thead><tr>${t.head.map((h) => `<th scope="col">${toHtml(h)}</th>`).join('')}</tr></thead><tbody>` +
       t.rows.map((r) => `<tr><th scope="row">${toHtml(r[0])}</th>${r.slice(1).map((c) => `<td>${toHtml(c)}</td>`).join('')}</tr>`).join('') +
       '</tbody></table>';
+    $('answer').className = exercise.choices ? 'choices' : 'number';
     $('answer').innerHTML = exercise.choices
-      ? exercise.choices.map((c, i) => `<label class="choice"><input type="radio" name="choice" value="${i}"><span>${toHtml(c)}</span></label>`).join('')
+      ? exercise.choices.map((c, i) => `<label><input type="radio" name="choice" value="${i}"><span>${toHtml(c)}</span></label>`).join('')
       // A text keyboard on phones: number pads often have no minus sign.
-      : '<label class="number">Your answer<input type="text" id="value" autocomplete="off" autocapitalize="off" spellcheck="false"></label>';
-    $('hint').textContent = '';
-    renderSolution();
+      : '<label for="value">Your answer</label><input type="text" id="value" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+        (exercise.precision ? `<p class="precision">At least ${exercise.precision} decimals</p>` : '');
+    $('message').textContent = '';
+    renderAnswerState();
   }
 
   function finish(result) {
     outcome = result;
+    round.results.push({ type, outcome });
     scores = Scores.record(scores, type.topic, result === 'hit');
     store.write('scores', JSON.stringify(scores));
-    renderTopics();
-    renderSolution();
-    $('verdict').focus();
+    $('message').textContent = '';
+    renderAnswerState();
+    $('next').focus({ preventScroll: true });
+    $('solution').scrollIntoView({ block: 'start' });
   }
 
-  function renderSolution() {
+  function renderAnswerState() {
+    if (!exercise) return;
     const done = outcome !== null;
-    $('solution').hidden = !done;
-    document.querySelector('.actions').hidden = done;
-    $('answer').querySelectorAll('input').forEach((input) => { input.disabled = done; });
+    renderProgress();
+    $('solution').hidden = $('feedback').hidden = !done;
+    $('form').querySelector('.actions').hidden = done;
+    // The first step is the hint; a one-step solution has none to give.
+    $('show-hint').hidden = hinted || exercise.steps.length < 2;
+    $('hint').lang = $('steps').lang = lang;
+    $('hint').innerHTML = hinted && !done ? toHtml(exercise.steps[0][lang]) : '';
+    const inputs = [...$('answer').querySelectorAll('input')];
+    inputs.forEach((input) => { input.disabled = done; });
     if (!done) return;
-    if (exercise.choices) $('answer').children[exercise.answer].classList.add('correct');
+    if (exercise.choices) {
+      inputs.forEach((input, i) => {
+        input.parentElement.classList.toggle('correct', i === exercise.answer);
+        input.parentElement.classList.toggle('wrong', input.checked && i !== exercise.answer);
+      });
+    }
     const answer = exercise.choices ? toHtml(exercise.choices[exercise.answer]) : fmt(exercise.answer);
-    $('verdict').className = outcome === 'hit' ? 'hit' : 'miss';
-    $('verdict').innerHTML = {
-      hit: `Right. The answer is ${answer}.`,
-      miss: `Not quite. The answer is ${answer}.`,
-      shown: `The answer is ${answer}.`,
-    }[outcome];
-    $('steps').lang = lang;
+    $('feedback').className = outcome === 'hit' ? 'hit' : 'miss';
+    $('verdict').innerHTML = `<strong>${{ hit: 'Right', miss: 'Not quite', shown: 'Here is how' }[outcome]}</strong> <span>The answer is ${answer}</span>`;
+    $('next').textContent = round.results.length < round.types.length ? 'Next question' : 'See my result';
     $('steps').innerHTML = exercise.steps.map((s) => `<li>${toHtml(s[lang])}</li>`).join('');
     $('figure').innerHTML = exercise.figure ? Curve.draw(exercise.figure) : '';
   }
@@ -102,59 +146,72 @@
     let value;
     if (exercise.choices) {
       const checked = document.querySelector('input[name=choice]:checked');
-      if (!checked) { $('hint').textContent = 'Choose one of the answers.'; return; }
+      if (!checked) { $('message').textContent = 'Choose one of the answers.'; return; }
       value = Number(checked.value);
     } else {
       value = parseAnswer($('value').value);
       if (Number.isNaN(value)) {
-        $('hint').textContent = 'Enter a number, such as 0.25, 25% or 1/4.';
+        $('message').textContent = 'Enter a number, such as 0.25, 25% or 1/4.';
         $('value').focus();
         return;
       }
     }
-    $('hint').textContent = '';
     finish(isCorrect(value, exercise) ? 'hit' : 'miss');
   });
-  $('reveal').addEventListener('click', () => { $('hint').textContent = ''; finish('shown'); });
+  $('reveal').addEventListener('click', () => finish('shown'));
+  $('show-hint').addEventListener('click', () => { hinted = true; renderAnswerState(); });
   $('next').addEventListener('click', () => {
-    next();
-    $('exercise').scrollIntoView({ block: 'start' });
-    // On phones, focusing the field would open the keyboard over the question.
-    const target = matchMedia('(pointer: fine)').matches ? $('answer').querySelector('input') : $('title');
-    target.focus({ preventScroll: true });
+    if (round.results.length < round.types.length) ask();
+    else renderSummary();
   });
 
-  $('topics').addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    filter = button.dataset.topic;
-    store.write('topic', filter);
-    renderTopics();
-    next();
-    $('topics').querySelector('[aria-current]').focus({ preventScroll: true });
-    if (matchMedia('(max-width: 46rem)').matches) $('exercise').scrollIntoView({ block: 'start' });
+  // ---- summary ----
+  function renderSummary() {
+    const { results, topic } = round;
+    const missed = results.filter((r) => r.outcome !== 'hit');
+    $('result').textContent = `${results.length - missed.length} out of ${results.length}`;
+    $('result-note').textContent = missed.length
+      ? 'Retry what you missed while it is fresh: same kind of question, new numbers.'
+      : 'Nothing to correct in this round.';
+    $('review').innerHTML = results.map((r) =>
+      `<li class="${r.outcome === 'hit' ? 'hit' : 'miss'}"><span>${toHtml(r.type.title)}</span><span>${{ hit: 'Right', miss: 'Missed', shown: 'Solution shown' }[r.outcome]}</span></li>`).join('');
+    $('retry').hidden = !missed.length;
+    $('again').className = missed.length ? 'secondary' : 'primary';
+    show('summary', topic === 'all' ? '' : topic);
+    setAddress('');
+    $('result').focus({ preventScroll: true });
+  }
+  $('retry').addEventListener('click', () =>
+    startRound(round.topic, round.results.filter((r) => r.outcome !== 'hit').map((r) => r.type)));
+  $('again').addEventListener('click', () => startRound(round.topic));
+
+  // ---- navigation ----
+  $('home').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-topic]');
+    if (button) startRound(button.dataset.topic);
   });
-  $('jump').addEventListener('click', () => {
-    $('topics').scrollIntoView({ block: 'start' });
-    $('topics').querySelector('[aria-current]').focus({ preventScroll: true });
-  });
+  for (const id of ['home-link', 'leave', 'to-topics']) $(id).addEventListener('click', () => goHome());
   $('reset').addEventListener('click', () => {
     if (!confirm('Clear the scores of every topic? This cannot be undone.')) return;
     scores = {};
     store.write('scores', '{}');
-    renderTopics();
+    renderHome();
   });
-
   document.querySelectorAll('input[name=lang]').forEach((input) => {
     input.checked = input.value === lang;
     input.addEventListener('change', () => {
       lang = input.value;
       store.write('lang', lang);
-      renderSolution();
+      if (round && !$('play').hidden) renderAnswerState();
     });
   });
 
-  // ---- calculator ----
+  // ---- tables ----
+  $('open-tables').addEventListener('click', () => $('tables').showModal());
+  $('close-tables').addEventListener('click', () => $('tables').close());
+  // A click on the backdrop lands on the dialog itself.
+  $('tables').addEventListener('click', (event) => { if (event.target === $('tables')) $('tables').close(); });
+
   const DISTS = {
     normal: { cdf: Stats.normCdf, inv: Stats.normInv },
     t: { cdf: Stats.tCdf, inv: Stats.tInv },
@@ -187,10 +244,13 @@
   function start() {
     const [id, seed] = location.hash.slice(1).split('/');
     const linked = list.find((e) => e.id === id);
-    if (linked && /^\d{1,9}$/.test(seed)) load(linked, Number(seed));
-    else next();
+    if (!linked || !/^\d{1,9}$/.test(seed)) { goHome(false); return; }
+    // A linked question opens a round of its topic, starting with that question.
+    const planned = Round.plan(list, scores, linked.topic);
+    const types = [linked, ...planned.filter((e) => e !== linked), ...planned].slice(0, Round.LENGTH);
+    round = { topic: linked.topic, types, results: [] };
+    ask(Number(seed));
   }
-  window.addEventListener('hashchange', start);
-  renderTopics();
+  window.addEventListener('popstate', start); // also fires when the hash is edited
   start();
 })();

@@ -6,81 +6,113 @@
   <title>Stats trainer</title>
   <meta name="description" content="Random statistics exercises with step-by-step solutions.">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 27C12 27 11 5 16 5s4 22 14 22z' fill='%23f2b01e' stroke='%2317324d' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffcf40'/%3E%3Cpath d='M4 25C13 25 12 7 16 7s3 18 12 18' fill='none' stroke='%231d1b3a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Stats trainer</h1>
-    <button type="button" class="quiet jump" id="jump">Change topic</button>
-    <fieldset class="language">
-      <legend>Explanations</legend>
-      <label><input type="radio" name="lang" value="en"><span>English</span></label>
-      <label><input type="radio" name="lang" value="fr"><span lang="fr">Français</span></label>
-    </fieldset>
+    <button type="button" id="home-link">Stats trainer</button>
+    <div class="tools">
+      <button type="button" id="open-tables">Tables</button>
+      <fieldset class="language">
+        <legend class="hidden-text">Language of the explanations</legend>
+        <label title="Explanations in English"><input type="radio" name="lang" value="en"><span>EN</span></label>
+        <label title="Explications en français"><input type="radio" name="lang" value="fr"><span>FR</span></label>
+      </fieldset>
+    </div>
   </header>
 
-  <div class="layout">
-    <nav aria-label="Topics">
-      <ul id="topics"></ul>
-      <p id="advice"></p>
-      <button type="button" class="quiet" id="reset">Clear my scores</button>
-    </nav>
+  <main id="home" hidden>
+    <h1 tabindex="-1">Practise statistics, five questions at a time</h1>
+    <button type="button" id="mixed" data-topic="all">
+      <span class="mixed-text">
+        <span class="name">Mixed round</span>
+        <span id="mixed-note"></span>
+      </span>
+      <span class="go">Start</span>
+    </button>
+    <h2>Or pick a topic</h2>
+    <ul id="topics"></ul>
+    <button type="button" class="quiet" id="reset">Clear my scores</button>
+  </main>
 
-    <main>
-      <article id="exercise">
-        <h2 id="title" tabindex="-1"></h2>
+  <main id="play" hidden>
+    <div class="round">
+      <button type="button" class="quiet" id="leave">Leave round</button>
+      <div id="progress" role="img"></div>
+    </div>
+    <form id="form" novalidate>
+      <section class="question">
+        <h1 id="title" tabindex="-1"></h1>
         <p id="question"></p>
-        <div id="table" class="scroll"></div>
-        <p id="given"></p>
-        <form id="form" novalidate>
-          <div id="answer"></div>
-          <p id="hint" role="alert"></p>
-          <div class="actions">
-            <button type="submit" id="check">Check answer</button>
-            <button type="button" class="quiet" id="reveal">Show solution (counts as a miss)</button>
-          </div>
-        </form>
-        <section id="solution" hidden>
-          <p id="verdict" tabindex="-1"></p>
-          <figure id="figure"></figure>
-          <ol id="steps"></ol>
-          <button type="button" id="next">Next exercise</button>
-        </section>
-      </article>
+        <ul id="data" aria-label="Observations"></ul>
+        <div id="table"></div>
+        <div id="given"></div>
+      </section>
+      <div id="answer"></div>
+      <p id="message" role="alert"></p>
+      <div id="hint"></div>
+      <div class="actions">
+        <button type="submit" class="primary">Check answer</button>
+        <button type="button" class="secondary" id="show-hint">Hint</button>
+        <button type="button" class="quiet" id="reveal">I don’t know</button>
+      </div>
+    </form>
+    <section id="solution" hidden>
+      <h2>How to solve it</h2>
+      <figure id="figure"></figure>
+      <ol id="steps"></ol>
+    </section>
+    <div id="feedback" hidden>
+      <div>
+        <p id="verdict" role="status"></p>
+        <button type="button" id="next"></button>
+      </div>
+    </div>
+  </main>
 
-      <details id="calculator">
-        <summary>Distribution calculator</summary>
-        <p>Use it like a statistical table: fill in one side to get the other.</p>
-        <div class="fields">
-          <label>Distribution
-            <select id="calc-dist">
-              <option value="normal">Standard normal</option>
-              <option value="t">Student t</option>
-              <option value="chi2">Chi-squared</option>
-            </select>
-          </label>
-          <label id="calc-df-field" hidden>Degrees of freedom
-            <input id="calc-df" inputmode="numeric" value="10" autocomplete="off">
-          </label>
-          <label>Value <i>x</i>
-            <input id="calc-x" inputmode="text" autocomplete="off">
-          </label>
-          <label>P(X ≤ <i>x</i>)
-            <input id="calc-p" inputmode="text" autocomplete="off">
-          </label>
-        </div>
-        <p id="calc-message" role="status"></p>
-      </details>
-    </main>
-  </div>
+  <main id="summary" hidden>
+    <h1 id="result" tabindex="-1"></h1>
+    <p id="result-note"></p>
+    <ul id="review"></ul>
+    <div class="actions">
+      <button type="button" class="primary" id="retry">Retry what I missed</button>
+      <button type="button" class="secondary" id="again">New round</button>
+      <button type="button" class="quiet" id="to-topics">All topics</button>
+    </div>
+  </main>
+
+  <dialog id="tables" aria-labelledby="tables-title">
+    <div class="dialog-head">
+      <h2 id="tables-title">Tables</h2>
+      <button type="button" class="quiet" id="close-tables">Close</button>
+    </div>
+    <p>Fill in a value to get its probability, or a probability to get its value.</p>
+    <div class="fields">
+      <label class="wide">Distribution
+        <select id="calc-dist">
+          <option value="normal">Standard normal</option>
+          <option value="t">Student t</option>
+          <option value="chi2">Chi-squared</option>
+        </select>
+      </label>
+      <label class="wide" id="calc-df-field" hidden>Degrees of freedom
+        <input id="calc-df" inputmode="numeric" value="10" autocomplete="off">
+      </label>
+      <label>Value <i>x</i> <input id="calc-x" autocomplete="off"></label>
+      <label>P(X ≤ <i>x</i>) <input id="calc-p" autocomplete="off"></label>
+    </div>
+    <p id="calc-message" role="status"></p>
+  </dialog>
 
   <noscript>This page needs JavaScript to generate the exercises.</noscript>
   <script src="src/stats.js"></script>
   <script src="src/tools.js"></script>
   <script src="src/exercises.js"></script>
   <script src="src/scores.js"></script>
+  <script src="src/round.js"></script>
   <script src="src/curve.js"></script>
+  <script src="src/art.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>
